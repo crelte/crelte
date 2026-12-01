@@ -53,8 +53,14 @@ export async function webResponseToResponse(
 	nodeRes.statusMessage = webResponse.statusText || '';
 
 	for (const [key, value] of webResponse.headers.entries()) {
+		// entries() yields every Set-Cookie on its own, and setHeader would
+		// keep only the last one
+		if (key === 'set-cookie') continue;
 		nodeRes.setHeader(key, value);
 	}
+
+	const setCookies = webResponse.headers.getSetCookie();
+	if (setCookies.length) nodeRes.setHeader('set-cookie', setCookies);
 
 	if (!webResponse.body) {
 		nodeRes.end();
